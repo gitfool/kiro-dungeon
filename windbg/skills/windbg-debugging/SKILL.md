@@ -20,9 +20,10 @@ session of a workflow you haven't run yet in this environment.
 
 | Task | Playbook |
 |------|----------|
-| Build / engine bundling / symbols / elevation / 32-bit .NET | [setup.md](setup.md) |
+| Build / engine bundling / symbols / elevation / SOS setup | [setup.md](setup.md) |
 | Triage a `.dmp` crash dump | [crash-dump.md](crash-dump.md) |
 | Launch/attach a process, or debug the kernel | [live-and-kernel.md](live-and-kernel.md) |
+| Triage managed threads/exceptions, census the GC heap, inspect an object and its roots | the `windbg-managed-code` skill |
 | Walk kernel pools or user Segment Heaps | [heap-walking.md](heap-walking.md) |
 | Record / open / navigate / analyze a `.run` trace | [ttd.md](ttd.md) |
 | Enumerate a driver's IOCTLs & test user-mode reachability | [driver-ioctl.md](driver-ioctl.md) |

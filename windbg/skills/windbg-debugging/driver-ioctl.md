@@ -83,15 +83,19 @@ want only the map, or when you want the symbolic links, which the composite leav
    of its own: `Wdf01000.sys` fills all 28 slots with its own dispatcher and calls the driver's code as
    callbacks it holds, so every entry reads `Wdf01000!FxDevice::Dispatch` or
    `FxDevice::DispatchWithLock` and step 2 on one of them finds no control codes -- correctly,
-   because there are none there to find. A KMDF driver's codes are compared somewhere in its own
-   code that this server cannot yet resolve, and not necessarily in any callback the framework
-   registered -- so do not assume a slot name and go looking for it. `driver_surface`
-   recognises the case and says so in a `framework` field; `driver_object` prints the debugger's
-   raw table, so on that output the tell is the module name on every entry. The driver-side tell is
-   an import of `WdfVersionBind` from `WdfLdr.sys`, which `driver_hazards` reports.
-2. **Recover the switch.** `disassemble { "address": "<dispatchVA>" }` or `execute { "command":
-   "uf <dispatchVA>" }` to read the `IoControlCode` comparisons / jump-table constants. Each
-   `cmp`/case constant is a candidate IOCTL.
+   because there are none there to find. `driver_surface` recognises the case and, for an exact
+   framework build whose layout this server has measured, lists registered device, file-object and
+   I/O-queue callback candidates with roles and module+RVA. Start there, but do not read the list as
+   a route table: a class extension may own a callback, and a manual queue may be consumed by code
+   registered in none of those slots. `driver_object` prints the debugger's raw table, so on that
+   output the tell is the module name on every entry. The driver-side tell is an import of
+   `WdfVersionBind` from `WdfLdr.sys`, which `driver_hazards` reports.
+2. **Recover the switch.** For WDM, inspect `<dispatchVA>`. For KMDF, inspect the address of the
+   `io_device_control` callback candidate selected from `driver_surface`, not the shared framework
+   dispatcher—and keep the warning above: a candidate does not establish the request route. Use
+   `disassemble { "address": "<candidateVA>" }` or `execute { "command": "uf <candidateVA>" }` to
+   read the `IoControlCode` comparisons / jump-table constants. Each `cmp`/case constant is a
+   candidate IOCTL.
 3. **Decode each candidate** with `decode_ioctl` to get its method + required access (and the
    `METHOD_NEITHER`/`FILE_ANY_ACCESS` flags).
 4. **Device surface.** `device_security { "device": "\\Device\\MyDevice" }` answers the
