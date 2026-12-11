@@ -2,7 +2,7 @@
 name: "chrome-devtools"
 displayName: "chrome-devtools"
 description: "Reliable Chrome automation, debugging, and performance analysis for AI agents. Ports the ChromeDevTools/chrome-devtools-mcp plugin to a Kiro power."
-version: "2612.915.1122"
+version: "2612.1104.3157"
 keywords: ["browser", "chrome", "debugging", "performance"]
 author: "Sean Fausett"
 ---
