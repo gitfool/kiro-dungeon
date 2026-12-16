@@ -55,7 +55,9 @@ either direction. Jump anywhere with `goto_position { "position": "25:508" }`.
   (`"ntdll!Nt*"`). A call to one of about 190 known Win32 and `Nt*` APIs — files, registry,
   processes, memory, modules, pipes, network, crypto — also comes back decoded: every argument by
   name, strings read, flags named, outputs read again at the return, the return value named
-  (`NO_ERROR`, `STATUS_OBJECT_NAME_NOT_FOUND`). An output marked `unchanged` read the same at the
+  (`NO_ERROR`, `STATUS_OBJECT_NAME_NOT_FOUND`). An output of one value (a handle, a size) that
+  the replay does not show changed at the return is read where the program next read it, and
+  `read_at` says where. An output marked `unchanged` and with no `read_at` read the same at the
   return as at the call; for a buffer the kernel filled that usually means the recording does not
   hold the write, not that nothing was written — `ttd_memory` with `mode: "r"` on the buffer finds
   where the program first read it, and what it read. `decode: false` gives the words alone.
@@ -82,6 +84,30 @@ either direction. Jump anywhere with `goto_position { "position": "25:508" }`.
   data or bytes that came from before the recording or from the kernel. An `unresolved` step's note says where and
   why the walk lost the value. The usual start is a call found with `ttd_calls` — a `WriteFile`,
   a `send` — tracing its buffer argument from the call's `start`.
+- **Code the program wrote and then ran:** `ttd_written_code {}` — unpacked, injected, patched,
+  JIT or self-modifying code, searched for across the whole address space (or give `address` and
+  `size`). Images are searched too, since a packer may unpack into its own image and a hook
+  patches one. Each block is instructions that ran for the first time, or again after their bytes
+  changed, whose bytes recorded writes produced: where it is, its `version` (2 or more when other
+  bytes ran at those addresses first — a patched stub, a hooked function), its `first_run`, and the
+  instructions that wrote it and when. Code that ran with no recorded write to it is listed apart
+  as `unwritten`: written before the recording began, by another process or the kernel, or mapped
+  from a file. Outside every image that is how code injected from another process looks. Inside
+  an image it is listed only where it ran changed after the module's own code there had run —
+  a `version` of 2 or more — which is how a hook another process placed looks; a hook placed
+  before the code first ran cannot be told from the image's own bytes. On ARM64 the test fixture's recording
+  held one unwritten block that was not the program's: a single `ret` just past `ntdll`'s image,
+  which the loader called as a new thread started. Only ARM64 has been measured.
+- **Handles and the memory map at a position:** `goto_position` there, then `handles {}` or
+  `virtual_memory {}`. A recording holds neither table, so on a trace both are rebuilt from its
+  calls to `ntdll`'s handle and memory stubs: each handle names the call that opened it (asked about
+  by value after its close, the call that closed it too), and each region the recorded calls, if
+  any, that allocated it and last changed its protection. At a block of written code's
+  `first_run`, its region's `created` and `protected` calls date the allocation and the change
+  that made it executable. `recorded` says what the answer rests on: a handle or region from before the
+  recording, from a direct system call, from a stub it does not follow or from another process is
+  not seen — nor is a call naming this process by a real handle rather than the current-process
+  pseudo-handle — and `unmatched` counts closes and frees of things it never saw made.
 - **Anything else:** raw `dx { "expression": "..." }`, e.g.
   `-g @$curprocess.TTD.Threads` or
   `-g @$curprocess.TTD.Events.Where(e => e.Type == "ModuleLoaded")`. `Events` and `Threads` hang
